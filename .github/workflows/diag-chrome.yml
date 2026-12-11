@@ -1,0 +1,34 @@
+name: Diag Chrome
+on:
+  workflow_dispatch:
+jobs:
+  diag:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - name: Install JS deps
+        run: npm ci
+      - name: Diagnose browser location
+        run: |
+          set +e
+          echo '== package.json deps =='
+          node -e "const p=require('./package.json'); console.log(JSON.stringify(p.dependencies,null,2)); console.log(JSON.stringify(p.devDependencies,null,2))"
+          echo '== node_modules/.cache =='
+          ls -la node_modules/.cache 2>&1 || echo NO_NODE_CACHE
+          echo '== find chrome in node_modules =='
+          find node_modules -maxdepth 5 -iname '*chrome*' 2>/dev/null | head -n 50
+          echo '== find headless =='
+          find node_modules -maxdepth 5 -iname '*headless*' 2>/dev/null | head -n 50
+          echo '== remotion pkgs =='
+          ls node_modules/@remotion 2>&1
+          echo '== home cache =='
+          ls -la ~/.cache 2>&1 | head -n 30
+          find ~/.cache -maxdepth 3 -iname '*chrome*' 2>/dev/null | head -n 20
+          echo '== render script chrome refs =='
+          grep -n -i 'chrome\|browser\|CHROME\|headless' scripts/render-frames-kit.mjs | head -n 80
+          echo '== remotion config =='
+          cat remotion.config.ts
