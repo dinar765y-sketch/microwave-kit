@@ -1,36 +1,23 @@
-name: Diag Chrome
+name: Copy Render to workflows-copy
 on:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
-  diag:
+  copy:
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: "npm"
-      - name: Install Chromium deps
+      - name: Copy render workflow
         run: |
-          sudo apt-get update -y
-          sudo apt-get install -y --no-install-recommends \
-            ca-certificates curl ffmpeg fonts-liberation libasound2t64 libatk-bridge2.0-0 libatk1.0-0 \
-            libatspi2.0-0 libc6 libcairo2 libcups2 libdbus-1-3 libexpat1 libfontconfig1 libgbm1 \
-            libgcc1 libglib2.0-0 libgtk-3-0 libnspr4 libnss3 libpango-1.0-0 libpangocairo-1.0-0 \
-            libstdc++6 libx11-6 libx11-xcb1 libxcb1 libxcomposite1 libxcursor1 libxdamage1 libxext6 \
-            libxfixes3 libxi6 libxrandr2 libxrender1 libxss1 libxtst6 lsb-release wget xdg-utils
-      - name: Install JS deps
-        run: npm ci
-      - name: Ensure Remotion browser
-        run: npx remotion browser ensure
-      - name: Render 2 microwave frames
-        run: VIDEO=06_microwave node scripts/render-frames-kit.mjs out/kit/frames-diag "0-1" "1"
-      - name: List rendered frames
-        run: ls -la out/kit/frames-diag | head -n 20
-      - uses: actions/upload-artifact@v4
-        with:
-          name: microwave-diag-test
-          path: out/kit/frames-diag
-          if-no-files-found: error
-          retention-days: 5
+          set -euo pipefail
+          mkdir -p workflows-copy
+          cp .github/workflows/render-microwave.yml workflows-copy/render-microwave.yml
+          cp .github/workflows/unpack-microwave.yml workflows-copy/unpack-microwave.yml
+          ls -la workflows-copy
+          git config user.name "microwave-kit-upload"
+          git config user.email "upload@local"
+          git add workflows-copy
+          git status --short
+          git commit -m "Salinan render diperbaiki ke workflows-copy" || echo "nothing to commit"
+          git push
