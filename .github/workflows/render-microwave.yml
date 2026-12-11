@@ -1,0 +1,181 @@
+name: Render Microwave KIT chunks
+run-name: Microwave KIT — ${{ inputs.mode }} — ${{ inputs.frames }}
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Render mode"
+        required: true
+        type: choice
+        default: "test"
+        options:
+          - test
+          - full
+          - stills
+      frames:
+        description: "Frame range for test / stills (e.g. 0-69)"
+        required: true
+        default: "0-69"
+      scale:
+        description: "Render scale"
+        required: true
+        type: choice
+        default: "1"
+        options:
+          - "1"
+          - "1.3333"
+jobs:
+  test:
+    if: ${{ inputs.mode == 'test' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - name: Install Chromium deps
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y --no-install-recommends \
+            ca-certificates curl ffmpeg fonts-liberation libasound2t64 libatk-bridge2.0-0 libatk1.0-0 \
+            libatspi2.0-0 libc6 libcairo2 libcups2 libdbus-1-3 libexpat1 libfontconfig1 libgbm1 \
+            libgcc1 libglib2.0-0 libgtk-3-0 libnspr4 libnss3 libpango-1.0-0 libpangocairo-1.0-0 \
+            libstdc++6 libx11-6 libx11-xcb1 libxcb1 libxcomposite1 libxcursor1 libxdamage1 libxext6 \
+            libxfixes3 libxi6 libxrandr2 libxrender1 libxss1 libxtst6 lsb-release wget xdg-utils
+      - name: Install JS deps
+        run: npm ci
+      - name: Locate chrome-headless-shell
+        run: |
+          ls -R node_modules/.cache 2>/dev/null | head -n 80
+          CHROME="$(find node_modules/.cache -name chrome-headless-shell -type f | head -n 1)"
+          echo "CHROME=$CHROME" >> "$GITHUB_ENV"
+          test -n "$CHROME"
+      - name: Render test frames
+        run: |
+          node scripts/render-frames-kit.mjs out/kit/frames-test "${{ inputs.frames }}" "${{ inputs.scale }}"
+      - name: Upload test frames
+        uses: actions/upload-artifact@v4
+        with:
+          name: microwave-test
+          path: out/kit/frames-test
+          if-no-files-found: error
+          retention-days: 5
+  stills:
+    if: ${{ inputs.mode == 'stills' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - name: Install Chromium deps
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y --no-install-recommends \
+            ca-certificates curl ffmpeg fonts-liberation libasound2t64 libatk-bridge2.0-0 libatk1.0-0 \
+            libatspi2.0-0 libc6 libcairo2 libcups2 libdbus-1-3 libexpat1 libfontconfig1 libgbm1 \
+            libgcc1 libglib2.0-0 libgtk-3-0 libnspr4 libnss3 libpango-1.0-0 libpangocairo-1.0-0 \
+            libstdc++6 libx11-6 libx11-xcb1 libxcb1 libxcomposite1 libxcursor1 libxdamage1 libxext6 \
+            libxfixes3 libxi6 libxrandr2 libxrender1 libxss1 libxtst6 lsb-release wget xdg-utils
+      - name: Install JS deps
+        run: npm ci
+      - name: Locate chrome-headless-shell
+        run: |
+          ls -R node_modules/.cache 2>/dev/null | head -n 80
+          CHROME="$(find node_modules/.cache -name chrome-headless-shell -type f | head -n 1)"
+          echo "CHROME=$CHROME" >> "$GITHUB_ENV"
+          test -n "$CHROME"
+      - name: Render stills
+        run: |
+          node scripts/render-frames-kit.mjs out/kit/stills "${{ inputs.frames }}" "${{ inputs.scale }}"
+      - name: Upload stills
+        uses: actions/upload-artifact@v4
+        with:
+          name: microwave-stills
+          path: out/kit/stills
+          if-no-files-found: error
+          retention-days: 5
+  render:
+    if: ${{ inputs.mode == 'full' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    permissions:
+      contents: read
+      actions: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - chunk: c01
+            range: 0-161
+          - chunk: c02
+            range: 162-323
+          - chunk: c03
+            range: 324-485
+          - chunk: c04
+            range: 486-647
+          - chunk: c05
+            range: 648-809
+          - chunk: c06
+            range: 810-971
+          - chunk: c07
+            range: 972-1133
+          - chunk: c08
+            range: 1134-1295
+          - chunk: c09
+            range: 1296-1457
+          - chunk: c10
+            range: 1458-1619
+          - chunk: c11
+            range: 1620-1781
+          - chunk: c12
+            range: 1782-1943
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - name: Install Chromium deps
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y --no-install-recommends \
+            ca-certificates curl ffmpeg fonts-liberation libasound2t64 libatk-bridge2.0-0 libatk1.0-0 \
+            libatspi2.0-0 libc6 libcairo2 libcups2 libdbus-1-3 libexpat1 libfontconfig1 libgbm1 \
+            libgcc1 libglib2.0-0 libgtk-3-0 libnspr4 libnss3 libpango-1.0-0 libpangocairo-1.0-0 \
+            libstdc++6 libx11-6 libx11-xcb1 libxcb1 libxcomposite1 libxcursor1 libxdamage1 libxext6 \
+            libxfixes3 libxi6 libxrandr2 libxrender1 libxss1 libxtst6 lsb-release wget xdg-utils
+      - name: Install JS deps
+        run: npm ci
+      - name: Locate chrome-headless-shell
+        run: |
+          ls -R node_modules/.cache 2>/dev/null | head -n 80
+          CHROME="$(find node_modules/.cache -name chrome-headless-shell -type f | head -n 1)"
+          echo "CHROME=$CHROME" >> "$GITHUB_ENV"
+          test -n "$CHROME"
+      - name: Render chunk frames
+        run: |
+          node scripts/render-frames-kit.mjs out/kit/frames-${{ matrix.chunk }} "${{ matrix.range }}" "${{ inputs.scale }}"
+      - name: Upload chunk frames
+        uses: actions/upload-artifact@v4
+        with:
+          name: microwave-${{ matrix.chunk }}
+          path: out/kit/frames-${{ matrix.chunk }}
+          if-no-files-found: error
+          retention-days: 5
