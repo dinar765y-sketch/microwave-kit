@@ -1,16 +1,23 @@
-name: List Zip
+name: Copy Render to workflows-copy
 on:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
-  list:
-    runs-on: ubuntu-latest
+  copy:
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: List zip contents
+      - name: Copy render workflow
         run: |
-          ls -la
-          unzip -l microwave-kit.zip | tail -n 100
-          echo '===== UNPACK ====='
-          unzip -p microwave-kit.zip .github/workflows/unpack-microwave.yml
-          echo '===== RENDER ====='
-          unzip -p microwave-kit.zip .github/workflows/render-microwave.yml
+          set -euo pipefail
+          mkdir -p workflows-copy
+          cp .github/workflows/render-microwave.yml workflows-copy/render-microwave.yml
+          cp .github/workflows/unpack-microwave.yml workflows-copy/unpack-microwave.yml
+          ls -la workflows-copy
+          git config user.name "microwave-kit-upload"
+          git config user.email "upload@local"
+          git add workflows-copy
+          git status --short
+          git commit -m "Salinan render ke workflows-copy" || echo "nothing to commit"
+          git push
