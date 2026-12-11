@@ -1,0 +1,35 @@
+name: Unpack Microwave
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Unpack ZIP
+        run: |
+          set -euo pipefail
+          echo "== KIT =="
+          ls -la microwave-kit.zip
+          test -f microwave-kit.zip
+          unzip -o microwave-kit.zip
+          rm microwave-kit.zip
+          ls -la
+          test -f src/videos/06_microwave/script.txt
+          grep -n LOOK_DOF src/engine/look/look.ts
+          echo "== COMMIT =="
+          git config user.name "microwave-kit-upload"
+          git config user.email "upload@local"
+          git add -A
+          git reset -q -- .github/workflows/
+          git checkout -- .github/workflows/ 2>/dev/null || true
+          git status --short
+          git commit -m "Microwave KIT (06_microwave)"
+          git push
