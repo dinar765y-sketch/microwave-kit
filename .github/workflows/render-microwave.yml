@@ -32,6 +32,8 @@ jobs:
     permissions:
       contents: read
       actions: write
+    env:
+      VIDEO: 06_microwave
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -51,12 +53,8 @@ jobs:
             libxfixes3 libxi6 libxrandr2 libxrender1 libxss1 libxtst6 lsb-release wget xdg-utils
       - name: Install JS deps
         run: npm ci
-      - name: Locate chrome-headless-shell
-        run: |
-          ls -R node_modules/.cache 2>/dev/null | head -n 80
-          CHROME="$(find node_modules/.cache -name chrome-headless-shell -type f | head -n 1)"
-          echo "CHROME=$CHROME" >> "$GITHUB_ENV"
-          test -n "$CHROME"
+      - name: Ensure Remotion browser
+        run: npx remotion browser ensure
       - name: Render test frames
         run: |
           node scripts/render-frames-kit.mjs out/kit/frames-test "${{ inputs.frames }}" "${{ inputs.scale }}"
@@ -74,6 +72,8 @@ jobs:
     permissions:
       contents: read
       actions: write
+    env:
+      VIDEO: 06_microwave
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -93,12 +93,8 @@ jobs:
             libxfixes3 libxi6 libxrandr2 libxrender1 libxss1 libxtst6 lsb-release wget xdg-utils
       - name: Install JS deps
         run: npm ci
-      - name: Locate chrome-headless-shell
-        run: |
-          ls -R node_modules/.cache 2>/dev/null | head -n 80
-          CHROME="$(find node_modules/.cache -name chrome-headless-shell -type f | head -n 1)"
-          echo "CHROME=$CHROME" >> "$GITHUB_ENV"
-          test -n "$CHROME"
+      - name: Ensure Remotion browser
+        run: npx remotion browser ensure
       - name: Render stills
         run: |
           node scripts/render-frames-kit.mjs out/kit/stills "${{ inputs.frames }}" "${{ inputs.scale }}"
@@ -116,6 +112,8 @@ jobs:
     permissions:
       contents: read
       actions: write
+    env:
+      VIDEO: 06_microwave
     strategy:
       fail-fast: false
       matrix:
@@ -163,12 +161,8 @@ jobs:
             libxfixes3 libxi6 libxrandr2 libxrender1 libxss1 libxtst6 lsb-release wget xdg-utils
       - name: Install JS deps
         run: npm ci
-      - name: Locate chrome-headless-shell
-        run: |
-          ls -R node_modules/.cache 2>/dev/null | head -n 80
-          CHROME="$(find node_modules/.cache -name chrome-headless-shell -type f | head -n 1)"
-          echo "CHROME=$CHROME" >> "$GITHUB_ENV"
-          test -n "$CHROME"
+      - name: Ensure Remotion browser
+        run: npx remotion browser ensure
       - name: Render chunk frames
         run: |
           node scripts/render-frames-kit.mjs out/kit/frames-${{ matrix.chunk }} "${{ matrix.range }}" "${{ inputs.scale }}"
