@@ -4,31 +4,37 @@ on:
 jobs:
   diag:
     runs-on: ubuntu-24.04
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
           cache: "npm"
+      - name: Install Chromium deps
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y --no-install-recommends \
+            ca-certificates curl ffmpeg fonts-liberation libasound2t64 libatk-bridge2.0-0 libatk1.0-0 \
+            libatspi2.0-0 libc6 libcairo2 libcups2 libdbus-1-3 libexpat1 libfontconfig1 libgbm1 \
+            libgcc1 libglib2.0-0 libgtk-3-0 libnspr4 libnss3 libpango-1.0-0 libpangocairo-1.0-0 \
+            libstdc++6 libx11-6 libx11-xcb1 libxcb1 libxcomposite1 libxcursor1 libxdamage1 libxext6 \
+            libxfixes3 libxi6 libxrandr2 libxrender1 libxss1 libxtst6 lsb-release wget xdg-utils
       - name: Install JS deps
         run: npm ci
-      - name: Diagnose browser location
+      - name: Ensure Remotion browser
+        run: npx remotion browser ensure
+      - name: Verify browser binary
         run: |
-          set +e
-          echo '== package.json deps =='
-          node -e "const p=require('./package.json'); console.log(JSON.stringify(p.dependencies,null,2)); console.log(JSON.stringify(p.devDependencies,null,2))"
-          echo '== node_modules/.cache =='
-          ls -la node_modules/.cache 2>&1 || echo NO_NODE_CACHE
-          echo '== find chrome in node_modules =='
-          find node_modules -maxdepth 5 -iname '*chrome*' 2>/dev/null | head -n 50
-          echo '== find headless =='
-          find node_modules -maxdepth 5 -iname '*headless*' 2>/dev/null | head -n 50
-          echo '== remotion pkgs =='
-          ls node_modules/@remotion 2>&1
-          echo '== home cache =='
-          ls -la ~/.cache 2>&1 | head -n 30
-          find ~/.cache -maxdepth 3 -iname '*chrome*' 2>/dev/null | head -n 20
-          echo '== render script chrome refs =='
-          grep -n -i 'chrome\|browser\|CHROME\|headless' scripts/render-frames-kit.mjs | head -n 80
-          echo '== remotion config =='
-          cat remotion.config.ts
+          ls -la node_modules/.remotion/chrome-headless-shell/ 2>&1 | head -n 40
+          find node_modules/.remotion -name chrome-headless-shell -type f | head -n 5
+      - name: Render 2 test frames
+        run: node scripts/render-frames-kit.mjs out/kit/frames-diag "0-1" "1"
+      - name: List rendered frames
+        run: ls -la out/kit/frames-diag | head -n 20
+      - uses: actions/upload-artifact@v4
+        with:
+          name: microwave-diag-test
+          path: out/kit/frames-diag
+          if-no-files-found: error
+          retention-days: 5
