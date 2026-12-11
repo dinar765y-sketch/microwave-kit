@@ -9,16 +9,8 @@ jobs:
       - name: List zip contents
         run: |
           ls -la
-          unzip -l microwave-kit.zip
-
-
-
-
-
-
-
-
-
-
-
-
+          unzip -l microwave-kit.zip | tail -n 100
+          echo '===== UNPACK ====='
+          unzip -p microwave-kit.zip .github/workflows/unpack-microwave.yml
+          echo '===== RENDER ====='
+          unzip -p microwave-kit.zip .github/workflows/render-microwave.yml
